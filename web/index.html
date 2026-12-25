@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HopperPay | Solana Multi-Hop Payroll &amp; Dispersion Router</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #111113;
+      --panel-alt: #16161a;
+      --panel-hover: #1c1c21;
+      --border: #27272a;
+      --border-subtle: #1f1f23;
+      --fg: #fafafa;
+      --fg-muted: #a1a1aa;
+      --fg-subtle: #71717a;
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.10);
+      --emerald-border: rgba(16, 185, 129, 0.28);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.10);
+      --amber-border: rgba(245, 158, 11, 0.28);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.10);
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .num {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top Workstation Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 9, 11, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--fg);
+      color: var(--bg);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+    }
+    .ver-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--fg-muted);
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .brand-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+    .brand-context {
+      font-size: 12px;
+      color: var(--fg-muted);
+    }
+
+    .toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    select, input, textarea {
+      background: var(--bg);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 12.5px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.12s;
+    }
+    select:focus, input:focus, textarea:focus {
+      border-color: #52525b;
+    }
+    button {
+      cursor: pointer;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .btn-solid {
+      background: var(--fg);
+      color: var(--bg);
+      font-weight: 600;
+    }
+    .btn-solid:hover { background: #e4e4e7; }
+    .btn-outline {
+      background: var(--panel);
+      color: var(--fg);
+      border-color: var(--border);
+    }
+    .btn-outline:hover {
+      background: var(--panel-hover);
+      border-color: #3f3f46;
+    }
+    .btn-subtle {
+      background: transparent;
+      color: var(--fg-muted);
+      border-color: transparent;
+      padding: 5px 8px;
+    }
+    .btn-subtle:hover {
+      background: var(--panel-alt);
+      color: var(--fg);
+    }
+    .btn-emerald {
+      background: var(--emerald-bg);
+      color: var(--emerald);
+      border-color: var(--emerald-border);
+      font-weight: 600;
+    }
+    .btn-emerald:hover { background: rgba(16, 185, 129, 0.16); }
+
+    .treasury-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+    }
+    .treasury-box input {
+      border: none;
+      background: transparent;
+      padding: 3px 2px;
+      width: 195px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-ok { background: var(--emerald); }
+    .dot-err { background: var(--red); }
+    .dot-warn { background: var(--amber); }
+
+    /* Custom SPL Bar */
+    .custom-spl-bar {
+      display: none;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 8px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .custom-spl-bar.open { display: flex; }
+
+    /* Main Grid */
+    .shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 20px 48px;
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) {
+      .shell { grid-template-columns: 1fr; }
+    }
+
+    .pane {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .pane-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #131316;
+    }
+    .pane-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .meta-counter {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--fg-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Sub-toolbar inside Ledger */
+    .ledger-controls {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+    .search-input {
+      min-width: 210px;
+      flex: 1;
+      max-width: 280px;
+    }
+    .route-params {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .param-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--fg-muted);
+    }
+    .param-inline input {
+      width: 62px;
+      padding: 4px 7px;
+      font-family: var(--mono);
+      text-align: right;
+    }
+
+    /* CSV Drop Banner */
+    .drop-zone {
+      margin: 10px 16px 0;
+      padding: 8px 12px;
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.01);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--fg-muted);
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .drop-zone.dragover {
+      border-color: var(--emerald);
+      background: var(--emerald-bg);
+      color: var(--fg);
+    }
+
+    /* Ledger Table */
+    .table-scroll {
+      max-height: 440px;
+      overflow-y: auto;
+      margin-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    table.ledger {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    table.ledger thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #141418;
+      color: var(--fg-subtle);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    table.ledger tbody td {
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+    table.ledger tbody tr:hover {
+      background: rgba(255, 255, 255, 0.018);
+    }
+    table.ledger tbody tr.row-invalid {
+      background: rgba(239, 68, 68, 0.05);
+    }
+    .cell-input {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      padding: 4px 6px;
+      color: var(--fg);
+      font-size: 12.5px;
+    }
+    .cell-input:hover { border-color: var(--border-subtle); }
+    .cell-input:focus {
+      background: var(--bg);
+      border-color: #52525b;
+    }
+    .addr-cell {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .addr-input {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: #d4d4d8;
+    }
+    .amt-input {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      font-weight: 500;
+    }
+    .batch-tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--fg-muted);
+      white-space: nowrap;
+    }
+    .batch-tag.dup {
+      color: var(--amber);
+      border-color: var(--amber-border);
+      background: var(--amber-bg);
+    }
+    .batch-tag.err {
+      color: var(--red);
+      border-color: rgba(239, 68, 68, 0.3);
+      background: var(--red-bg);
+    }
+    .row-del {
+      background: transparent;
+      color: var(--fg-subtle);
+      padding: 2px 6px;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .row-del:hover {
+      color: var(--red);
+      background: var(--red-bg);
+    }
+
+    /* Quick Add & Footer Bar */
+    .add-bar {
+      padding: 10px 16px;
+      display: grid;
+      grid-template-columns: 1.05fr 1.85fr 0.8fr auto;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: #0e0e11;
+    }
+    @media (max-width: 680px) {
+      .add-bar { grid-template-columns: 1fr 1fr; }
+    }
+    .pane-footer {
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Segmented Tabs (Right Pane) */
+    .seg-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg-btn {
+      background: transparent;
+      color: var(--fg-muted);
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 4px;
+      border: none;
+    }
+    .seg-btn.active {
+      background: var(--panel-hover);
+      color: var(--fg);
+      font-weight: 600;
+    }
+
+    .pane-body { padding: 14px 16px; }
+
+    /* SVG Topology Box */
+    .topology-frame {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .frame-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--fg-muted);
+      margin-bottom: 8px;
+    }
+
+    /* Financial Breakdown Table */
+    table.fin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    table.fin-table th {
+      background: #141418;
+      color: var(--fg-subtle);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 8px 10px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+    }
+    table.fin-table th:first-child { text-align: left; }
+    table.fin-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    table.fin-table td:first-child {
+      text-align: left;
+      font-family: var(--sans);
+      color: var(--fg-muted);
+    }
+    table.fin-table tr.fin-total td {
+      background: rgba(16, 185, 129, 0.05);
+      font-weight: 600;
+      color: var(--fg);
+      border-top: 1px solid var(--border);
+    }
+    .delta-pos { color: var(--emerald); font-weight: 600; }
+
+    /* Batch Rows */
+    .batch-list { display: grid; gap: 8px; }
+    .batch-row {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .batch-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .batch-row-stats {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--fg-muted);
+      margin-bottom: 8px;
+    }
+    .batch-row-stats strong {
+      color: var(--fg);
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Notices & Output Boxes */
+    .notice-box {
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+      color: var(--fg-muted);
+      margin-top: 10px;
+    }
+    .notice-box.warn {
+      border-color: var(--amber-border);
+      background: var(--amber-bg);
+      color: #fde68a;
+    }
+    .notice-box.ok {
+      border-color: var(--emerald-border);
+      background: var(--emerald-bg);
+      color: #a7f3d0;
+    }
+
+    .kv-grid {
+      display: grid;
+      gap: 6px;
+      margin: 12px 0;
+    }
+    .kv-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      font-size: 12px;
+    }
+    .kv-item span:first-child { color: var(--fg-muted); }
+    .kv-item span:last-child {
+      font-family: var(--mono);
+      color: var(--fg);
+      text-align: right;
+      word-break: break-all;
+    }
+
+    pre.payload-view {
+      margin: 10px 0 0;
+      padding: 12px;
+      background: #050507;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #d4d4d8;
+      overflow-x: auto;
+      max-height: 360px;
+    }
+
+    .toast-stack {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 90;
+      display: grid;
+      gap: 6px;
+    }
+    .toast-item {
+      background: #18181b;
+      border: 1px solid #3f3f46;
+      color: var(--fg);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .site-footer {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 14px 20px 32px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--fg-subtle);
+    }
+    .site-footer a {
+      color: var(--fg-muted);
+      text-decoration: none;
+    }
+    .site-footer a:hover { color: var(--fg); }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M2.5 4.5H7.5L10 8L7.5 11.5H2.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M9.5 4.5H13.5M9.5 11.5H13.5M10 8H13.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="brand-name">HopperPay</span>
+        <span class="ver-tag">v1.1</span>
+        <span class="brand-sep"></span>
+        <span class="brand-context">Solana Multi-Hop Payroll &amp; Squads Dispersion Router</span>
+      </div>
+
+      <div class="toolbar-controls">
+        <select id="networkSelect" aria-label="Network" onchange="recomputeAll()">
+          <option value="mainnet">Mainnet-Beta</option>
+          <option value="devnet" selected>Devnet</option>
+        </select>
+
+        <select id="tokenSelect" aria-label="SPL Asset" onchange="onTokenChange()">
+          <option value="USDC" selected>USDC (6 dec)</option>
+          <option value="USDT">USDT (6 dec)</option>
+          <option value="SOL">Wrapped SOL (9 dec)</option>
+          <option value="CUSTOM">Custom SPL Mint...</option>
+        </select>
+
+        <div class="treasury-box" title="Treasury Signer / Refund Public Key (32-byte Base58)">
+          <span class="status-dot dot-ok" id="treasuryDot"></span>
+          <input type="text" id="treasuryInput" value="DJt8maTsxroG26TYJQyPDmfTTaTqUL4e3AhW7KQKffhj" placeholder="Treasury Base58 pubkey" oninput="onTreasuryInput()" />
+        </div>
+
+        <button class="btn-solid" id="connectBtn" type="button" onclick="toggleWalletConnect()">Connect Wallet</button>
+        <a href="https://github.com/devtino2605/hopperpay" target="_blank" rel="noopener" style="text-decoration:none;">
+          <button class="btn-outline" type="button">GitHub</button>
+        </a>
+      </div>
+    </div>
+
+    <div class="custom-spl-bar" id="customSplBar">
+      <span style="font-size:12px; color:var(--fg-muted); font-weight:600;">Custom SPL Asset:</span>
+      <div class="treasury-box">
+        <span class="status-dot dot-ok" id="customMintDot"></span>
+        <input type="text" id="customMintInput" style="width:310px;" value="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" placeholder="SPL Token Mint (Base58)" oninput="recomputeAll()" />
+      </div>
+      <label class="param-inline">Symbol <input type="text" id="customSymInput" style="width:72px; text-align:left;" value="TOKEN" oninput="recomputeAll()" /></label>
+      <label class="param-inline">Decimals <input type="number" id="customDecInput" min="0" max="12" value="6" oninput="recomputeAll()" /></label>
+      <label class="param-inline">USD Ref <input type="number" id="customUsdInput" min="0" step="any" value="1.0" oninput="recomputeAll()" /></label>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- LEFT PANE: INTERACTIVE PAYROLL LEDGER -->
+    <section class="pane">
+      <div class="pane-header">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h1 class="pane-title">Payroll Ledger</h1>
+          <span class="meta-counter" id="ledgerStats">25 rows · 25 valid · 2 batches</span>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-outline" type="button" onclick="loadPreset(12)">Sample: 12-Team</button>
+          <button class="btn-outline" type="button" onclick="loadPreset(25)">Sample: 25-DAO</button>
+          <label class="btn-outline" style="cursor:pointer; margin:0;">
+            Import CSV
+            <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;" onchange="handleCsvFile(event)" />
+          </label>
+          <button class="btn-subtle" type="button" onclick="clearLedger()">Clear</button>
+        </div>
+      </div>
+
+      <div class="drop-zone" id="dropZone">
+        <span>Drag &amp; drop a <code>wallet,amount,label</code> CSV file here, or edit cells inline below. Base58 keys are verified to 32 bytes.</span>
+        <span class="num" id="totalVolumeTag" style="color:var(--fg); font-weight:600;">7,875.00 USDC</span>
+      </div>
+
+      <div class="ledger-controls">
+        <div class="filter-group">
+          <input type="text" id="searchInput" class="search-input" placeholder="Filter by role, address, or batch (e.g. B1)..." oninput="renderLedger()" />
+          <select id="batchFilter" onchange="renderLedger()">
+            <option value="ALL">All Batches</option>
+          </select>
+        </div>
+        <div class="route-params">
+          <label class="param-inline" title="Intermediate privacy relay hops (3 to 10)">
+            Hops
+            <input type="number" id="hopsInput" min="3" max="10" value="5" onchange="recomputeAll()" />
+          </label>
+          <label class="param-inline" title="Dispersion arrival window in seconds (60 to 2,592,000)">
+            Window (s)
+            <input type="number" id="windowInput" min="60" max="2592000" value="300" style="width:76px;" onchange="recomputeAll()" />
+          </label>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th style="width:38px;">#</th>
+              <th style="width:150px;">Role / Label</th>
+              <th>Solana Address (32-Byte Base58)</th>
+              <th style="width:118px; text-align:right;">Amount</th>
+              <th style="width:76px;">Batch</th>
+              <th style="width:34px;"></th>
+            </tr>
+          </thead>
+          <tbody id="ledgerTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="add-bar">
+        <input type="text" id="newLabel" placeholder="Role / label (e.g. rust-core)" onkeydown="if(event.key==='Enter')addRow()" />
+        <input type="text" id="newWallet" class="num" placeholder="Recipient Solana Base58 address" onkeydown="if(event.key==='Enter')addRow()" />
+        <input type="number" id="newAmount" class="num" step="any" min="0" placeholder="Amount" onkeydown="if(event.key==='Enter')addRow()" />
+        <button class="btn-outline" type="button" onclick="addRow()">+ Add Row</button>
+      </div>
+
+      <div class="pane-footer">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-outline" type="button" onclick="downloadSquadsCsv()">Export Squads Batch CSV</button>
+          <button class="btn-outline" type="button" onclick="downloadPayrollCsv()">Export Raw CSV</button>
+          <button class="btn-outline" type="button" onclick="downloadCliManifest()">Download CLI Manifest (.json)</button>
+        </div>
+        <span style="font-size:11.5px; color:var(--fg-subtle);">Max 20 distinct recipients per MultiHopper route</span>
+      </div>
+    </section>
+
+    <!-- RIGHT PANE: TOPOLOGY, FEE SCHEDULE, SQUADS V2 & PAYLOAD INSPECTOR -->
+    <section class="pane">
+      <div class="pane-header">
+        <h2 class="pane-title">Dispersion Route Plan</h2>
+        <div class="seg-tabs" role="tablist">
+          <button class="seg-btn active" id="tabBtnOverview" type="button" onclick="setRightTab('overview')">Topology &amp; Fees</button>
+          <button class="seg-btn" id="tabBtnV2" type="button" onclick="setRightTab('v2')">Squads v2 &amp; Live API</button>
+          <button class="seg-btn" id="tabBtnInspector" type="button" onclick="setRightTab('inspector')">Inspector / Raw Payload</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: TOPOLOGY & FEE SCHEDULE -->
+      <div class="pane-body" id="tabOverview">
+        <div class="topology-frame">
+          <div class="frame-head">
+            <span>Multi-Hop Dispersion Topology (Token-2022 Vault &rarr; Relay Hops &rarr; &le;20-Wallet Batches)</span>
+            <span class="num" id="topoSummaryLabel">5 hops · 2 routes</span>
+          </div>
+          <svg id="topologySvg" viewBox="0 0 560 156" width="100%" height="156" role="img" aria-label="Route dispersion graph"></svg>
+        </div>
+
+        <table class="fin-table">
+          <thead>
+            <tr>
+              <th>Fee &amp; Route Breakdown</th>
+              <th id="colSingleHdr">25 Single Routes</th>
+              <th id="colBatchHdr">2 Batched Routes</th>
+              <th>Net Delta</th>
+            </tr>
+          </thead>
+          <tbody id="feeTableBody"></tbody>
+        </table>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:12px; font-weight:600; color:var(--fg-muted);">Compiled Dispersion Batches</span>
+          <button class="btn-subtle" type="button" onclick="copyAllCurl()">Copy All curl Commands</button>
+        </div>
+        <div class="batch-list" id="batchListContainer"></div>
+      </div>
+
+      <!-- TAB 2: SQUADS V2 ONE-PAYMENT & LIVE MULTIHOPPER HTTPS -->
+      <div class="pane-body" id="tabV2" style="display:none;">
+        <div style="display:grid; grid-template-columns: 1fr 1.2fr auto; gap:8px; align-items:end; margin-bottom:12px;">
+          <div>
+            <label style="display:block; font-size:11.5px; color:var(--fg-muted); margin-bottom:4px;">Target Batch</label>
+            <select id="v2BatchSelect" style="width:100%;" onchange="renderV2Tab()"></select>
+          </div>
+          <div>
+            <label style="display:block; font-size:11.5px; color:var(--fg-muted); margin-bottom:4px;">MultiHopper API Key (optional for live HTTPS call)</label>
+            <input type="password" id="apiKeyInput" style="width:100%;" placeholder="mh_test_... or mh_live_..." />
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-outline" type="button" onclick="runLiveQuote()">Quote /estimate</button>
+            <button class="btn-emerald" type="button" onclick="runLiveV2Invoice()">Request v2 Invoice</button>
+          </div>
+        </div>
+
+        <div class="kv-grid" id="v2KvGrid"></div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+          <button class="btn-solid" type="button" onclick="copyV2Curl()">Copy v2 curl Command</button>
+          <button class="btn-outline" type="button" onclick="copyEstimateCurl()">Copy /estimate curl</button>
+          <button class="btn-outline" type="button" onclick="downloadSquadsCsv()">Export Squads Batch CSV</button>
+          <button class="btn-outline" type="button" onclick="downloadCliManifest()">Download Python CLI .json</button>
+        </div>
+
+        <div id="liveApiOutput"></div>
+      </div>
+
+      <!-- TAB 3: DEVELOPER PAYLOAD INSPECTOR -->
+      <div class="pane-body" id="tabInspector" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select id="inspBatchSelect" onchange="renderInspector()"></select>
+            <select id="inspModeSelect" onchange="renderInspector()">
+              <option value="v1_create">POST /api/v1/transfers (Self-Custody Bundle)</option>
+              <option value="v1_estimate">POST /api/v1/transfers/estimate (Fee Quote)</option>
+              <option value="v2_create">POST /api/v2/solana/transfers (Squads One-Payment)</option>
+              <option value="curl_cmd">Ready-to-Run curl Script</option>
+              <option value="cli_manifest">HopperPay Python CLI Manifest (.json)</option>
+            </select>
+          </div>
+          <button class="btn-outline" type="button" onclick="copyInspectorContent()">Copy</button>
+        </div>
+        <pre class="payload-view" id="inspectorPre"></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>HopperPay · Open-source non-custodial Solana multi-hop payroll &amp; dispersion router (MIT)</div>
+    <div style="display:flex; gap:16px;">
+      <a href="https://github.com/devtino2605/hopperpay" target="_blank" rel="noopener">Source Repository</a>
+      <a href="https://github.com/devtino2605/hopperpay/blob/main/hopperpay/sdk.py" target="_blank" rel="noopener">Python SDK &amp; CLI</a>
+      <a href="https://github.com/devtino2605/hopperpay/blob/main/tests/test_hopperpay.py" target="_blank" rel="noopener">Test Suite</a>
+    </div>
+  </footer>
+
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script>
+    const TOKENS = {
+      USDC: { mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", decimals: 6, symbol: "USDC", usdPrice: 1.0 },
+      USDT: { mint: "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", decimals: 6, symbol: "USDT", usdPrice: 1.0 },
+      SOL:  { mint: "So11111111111111111111111111111111111111112", decimals: 9, symbol: "SOL",  usdPrice: 62.0 }
+    };
+    const SOL_USD_REF = 62.0;
+    const MH_ENDPOINTS = {
+      devnet: "https://devnet.multihopper.com",
+      mainnet: "https://multihopper.com"
+    };
+    const IS_LOCAL_PROXY = (typeof location !== "undefined") && (location.hostname === "127.0.0.1" || location.hostname === "localhost");
+
+    const PRESET_25 = [{"wallet": "ANSUxDvQDYSeyV6qzVuLXQpFMZUrmBpZJ8DzkdQJVb1T", "amount": "135.00", "label": "core-protocol-01"}, {"wallet": "2XLqzx6VRDoPwSrChmKZcKWrMjwn4bqfvBX9vm9gFcrX", "amount": "150.00", "label": "core-protocol-02"}, {"wallet": "6EuMmUHACgRtxUYVFRB9XyNPfj42fmbj84X3Fce9HnJf", "amount": "165.00", "label": "solana-program-01"}, {"wallet": "Dtm9jphXcKdB2TfVfWpysc71n2KwiRWiSN1kVoaWKhj8", "amount": "180.00", "label": "solana-program-02"}, {"wallet": "B7xrsadm8tNqk44q8e9wkRxTWVLeE1vFcusDUx6G4Q9y", "amount": "195.00", "label": "rust-indexer-01"}, {"wallet": "4HbNYUFgwi8BHsTuGiKLty3qu6hwDhEuWzt2YvkmjJ7A", "amount": "210.00", "label": "rust-indexer-02"}, {"wallet": "2936Bu2MoYmv57zEPj1v11qckjpfksE8zs2oYE1buETA", "amount": "225.00", "label": "rpc-infra-01"}, {"wallet": "FRCUBtXzZhY14X1et7CKuX9zRV3n4r4jcsw7zKeeiGxG", "amount": "240.00", "label": "rpc-infra-02"}, {"wallet": "G66t5oCzkTbx6vMveTXxQqNo43k4nC5oir6ELEvPMQXL", "amount": "255.00", "label": "ts-sdk-01"}, {"wallet": "6r2jp2bNfuGYAGTsZjrXF6zhJRXH2H6JDncH88qpuY1d", "amount": "270.00", "label": "ts-sdk-02"}, {"wallet": "EaD9kddbkcsv4ENqToCM78fsQwezZmtfvBg2PvK2TBsJ", "amount": "285.00", "label": "web-console-01"}, {"wallet": "84TUxGwRhvNgwCvmmCznw9qk34oseZRBTLSCLbFgaU5X", "amount": "300.00", "label": "web-console-02"}, {"wallet": "3i5hgcu2Mv1Z4kVw8CutGydP5J9uTwzPjH4sDcepMrVQ", "amount": "315.00", "label": "security-review-01"}, {"wallet": "8reiE5egjSCJW1Sjnwd4j1kALepqRkdWscT3KiJA1me1", "amount": "330.00", "label": "security-review-02"}, {"wallet": "Eyu6G72iiszp2z4SJHpzJyByPkMiZQcBeZqG2c7YL2D1", "amount": "345.00", "label": "qa-automation-01"}, {"wallet": "9LTNYsHNrdFcFJAKdvu4nLFi9d5Mc2t4prGu86aXRcTx", "amount": "360.00", "label": "devrel-docs-01"}, {"wallet": "4J3FjUBuqS3uB7Eb4RdFAAjGPvtsSttaoVyXCW9G1hZU", "amount": "375.00", "label": "devrel-docs-02"}, {"wallet": "69CBaZnuJ66BGeWWVvcFs2kuBh1C58nmrqPRREgApssb", "amount": "390.00", "label": "ops-treasury-01"}, {"wallet": "35iFHzrrFYRpk52pqq4FQQpMTwhD35TzjzepzBudWxhN", "amount": "405.00", "label": "ops-treasury-02"}, {"wallet": "737fiRXbGkGY8R3cEfPq9pKUasFu3CrreiFnQm3U6Xgt", "amount": "420.00", "label": "validator-rel-01"}, {"wallet": "26Ko1rebgpuGSGvBPQaDFLEwcrbDdHFnRGgdEvXMU82m", "amount": "435.00", "label": "analytics-data-01"}, {"wallet": "EMREPcgD6p4asfDqJMv1w9HUUYdqFxqRwJwd3gCu8BKV", "amount": "450.00", "label": "analytics-data-02"}, {"wallet": "3UE27XtbwZjr81DnGQmySAq39Loud81eEECWSbYtL4Eb", "amount": "465.00", "label": "design-product-01"}, {"wallet": "DQC4P2EuvUpXsBYNr4wQBcuzXHQqyTQXoGZjtEQGPDyb", "amount": "480.00", "label": "community-mod-01"}, {"wallet": "3KcqLEZG6uZLY8QpgiNAWAdVuXzJPh2SCWEFbKhMVjXn", "amount": "495.00", "label": "ecosystem-grant-01"}];
+    const PRESET_12 = [{"wallet": "ANSUxDvQDYSeyV6qzVuLXQpFMZUrmBpZJ8DzkdQJVb1T", "amount": "250.00", "label": "core-protocol-01"}, {"wallet": "2XLqzx6VRDoPwSrChmKZcKWrMjwn4bqfvBX9vm9gFcrX", "amount": "300.00", "label": "core-protocol-02"}, {"wallet": "6EuMmUHACgRtxUYVFRB9XyNPfj42fmbj84X3Fce9HnJf", "amount": "350.00", "label": "solana-program-01"}, {"wallet": "Dtm9jphXcKdB2TfVfWpysc71n2KwiRWiSN1kVoaWKhj8", "amount": "400.00", "label": "solana-program-02"}, {"wallet": "B7xrsadm8tNqk44q8e9wkRxTWVLeE1vFcusDUx6G4Q9y", "amount": "450.00", "label": "rust-indexer-01"}, {"wallet": "4HbNYUFgwi8BHsTuGiKLty3qu6hwDhEuWzt2YvkmjJ7A", "amount": "500.00", "label": "rust-indexer-02"}, {"wallet": "2936Bu2MoYmv57zEPj1v11qckjpfksE8zs2oYE1buETA", "amount": "550.00", "label": "rpc-infra-01"}, {"wallet": "FRCUBtXzZhY14X1et7CKuX9zRV3n4r4jcsw7zKeeiGxG", "amount": "600.00", "label": "rpc-infra-02"}, {"wallet": "G66t5oCzkTbx6vMveTXxQqNo43k4nC5oir6ELEvPMQXL", "amount": "650.00", "label": "ts-sdk-01"}, {"wallet": "6r2jp2bNfuGYAGTsZjrXF6zhJRXH2H6JDncH88qpuY1d", "amount": "700.00", "label": "ts-sdk-02"}, {"wallet": "EaD9kddbkcsv4ENqToCM78fsQwezZmtfvBg2PvK2TBsJ", "amount": "750.00", "label": "web-console-01"}, {"wallet": "84TUxGwRhvNgwCvmmCznw9qk34oseZRBTLSCLbFgaU5X", "amount": "800.00", "label": "web-console-02"}];
+
+    const B58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+    const B58_MAP = Object.create(null);
+    for (let i = 0; i < B58_ALPHABET.length; i++) B58_MAP[B58_ALPHABET[i]] = i;
+
+    function decodeBase58(str) {
+      if (typeof str !== "string" || str.length < 32 || str.length > 44) return null;
+      const bytes = [0];
+      for (let i = 0; i < str.length; i++) {
+        const val = B58_MAP[str[i]];
+        if (val === undefined) return null;
+        let carry = val;
+        for (let j = 0; j < bytes.length; j++) {
+          carry += bytes[j] * 58;
+          bytes[j] = carry & 0xff;
+          carry >>= 8;
+        }
+        while (carry > 0) {
+          bytes.push(carry & 0xff);
+          carry >>= 8;
+        }
+      }
+      let leadingZeros = 0;
+      for (let i = 0; i < str.length && str[i] === "1"; i++) leadingZeros++;
+      const out = new Uint8Array(leadingZeros + (bytes.length === 1 && bytes[0] === 0 ? 0 : bytes.length));
+      if (!(bytes.length === 1 && bytes[0] === 0)) {
+        for (let i = 0; i < bytes.length; i++) {
+          out[out.length - 1 - i] = bytes[i];
+        }
+      }
+      return out;
+    }
+
+    function isValidSolanaPubkey(addr) {
+      const decoded = decodeBase58((addr || "").trim());
+      return decoded !== null && decoded.length === 32;
+    }
+
+    let ledgerRows = [];
+    let compiledPlan = null;
+    let connectedWalletProvider = null;
+    let activeRightTab = "overview";
+
+    function notify(msg) {
+      if (typeof document === "undefined") return;
+      const stack = document.getElementById("toastStack");
+      const el = document.createElement("div");
+      el.className = "toast-item";
+      el.textContent = msg;
+      stack.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3000);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+    }
+
+    function shortKey(k) {
+      if (!k || k.length < 12) return k || "";
+      return k.slice(0, 4) + ".." + k.slice(-4);
+    }
+
+    function getActiveAsset() {
+      const sel = document.getElementById("tokenSelect").value;
+      if (sel !== "CUSTOM") return TOKENS[sel];
+      const mint = document.getElementById("customMintInput").value.trim();
+      const sym = (document.getElementById("customSymInput").value.trim() || "SPL").toUpperCase();
+      const dec = Math.min(12, Math.max(0, parseInt(document.getElementById("customDecInput").value || "6", 10)));
+      const usdPrice = Math.max(0, parseFloat(document.getElementById("customUsdInput").value || "1.0") || 0);
+      const mintOk = isValidSolanaPubkey(mint);
+      const dot = document.getElementById("customMintDot");
+      dot.className = "status-dot " + (mintOk ? "dot-ok" : "dot-err");
+      return { mint, decimals: dec, symbol: sym, usdPrice };
+    }
+
+    function onTokenChange() {
+      const sel = document.getElementById("tokenSelect").value;
+      document.getElementById("customSplBar").classList.toggle("open", sel === "CUSTOM");
+      if (sel === "SOL") {
+        ledgerRows = ledgerRows.map((r, idx) => ({
+          ...r,
+          amount: (0.75 + (idx % 10) * 0.25).toFixed(4)
+        }));
+      } else if (ledgerRows.length > 0 && parseFloat(ledgerRows[0].amount) < 10) {
+        ledgerRows = ledgerRows.map((r, idx) => ({
+          ...r,
+          amount: (135 + idx * 15).toFixed(2)
+        }));
+      }
+      recomputeAll();
+    }
+
+    function onTreasuryInput() {
+      const val = document.getElementById("treasuryInput").value.trim();
+      const ok = isValidSolanaPubkey(val);
+      const dot = document.getElementById("treasuryDot");
+      dot.className = "status-dot " + (ok ? "dot-ok" : "dot-err");
+      dot.title = ok ? "Valid 32-byte Base58 public key" : "Invalid Base58 public key (must decode to 32 bytes)";
+      recomputeAll();
+    }
+
+    async function toggleWalletConnect() {
+      const btn = document.getElementById("connectBtn");
+      if (connectedWalletProvider) {
+        try { if (connectedWalletProvider.disconnect) await connectedWalletProvider.disconnect(); } catch (_) {}
+        connectedWalletProvider = null;
+        btn.textContent = "Connect Wallet";
+        notify("Disconnected browser wallet.");
+        return;
+      }
+      const provider = (window.phantom && window.phantom.solana) || window.solflare || window.solana;
+      if (!provider) {
+        notify("No Phantom or Solflare extension found. Enter any read-only Treasury Base58 address.");
+        document.getElementById("treasuryInput").focus();
+        return;
+      }
+      try {
+        const resp = await provider.connect();
+        const pubkey = (resp && resp.publicKey ? resp.publicKey : provider.publicKey).toString();
+        connectedWalletProvider = provider;
+        document.getElementById("treasuryInput").value = pubkey;
+        btn.textContent = shortKey(pubkey) + " (Disconnect)";
+        onTreasuryInput();
+        notify("Connected Solana wallet " + shortKey(pubkey));
+      } catch (err) {
+        notify("Wallet connection cancelled.");
+      }
+    }
+
+    function parseAmountToRaw(amountStr, decimals) {
+      const cleaned = String(amountStr || "").trim();
+      if (!/^\d+(\.\d+)?$/.test(cleaned)) return 0n;
+      const parts = cleaned.split(".");
+      const whole = parts[0];
+      const frac = (parts[1] || "").slice(0, decimals).padEnd(decimals, "0");
+      try {
+        return BigInt(whole) * (10n ** BigInt(decimals)) + (decimals > 0 ? BigInt(frac) : 0n);
+      } catch (_) {
+        return 0n;
+      }
+    }
+
+    function formatRawTokens(rawBig, decimals, maxFrac = 4) {
+      const neg = rawBig < 0n;
+      const v = neg ? -rawBig : rawBig;
+      const base = 10n ** BigInt(decimals);
+      const whole = v / base;
+      const rem = v % base;
+      if (decimals === 0 || rem === 0n) return (neg ? "-" : "") + whole.toLocaleString("en-US");
+      let fracStr = rem.toString().padStart(decimals, "0").slice(0, maxFrac).replace(/0+$/, "");
+      return (neg ? "-" : "") + whole.toLocaleString("en-US") + (fracStr ? "." + fracStr : "");
+    }
+
+    function formatFixedRaw(rawBig, decimals) {
+      const base = 10n ** BigInt(decimals);
+      const whole = rawBig / base;
+      const rem = rawBig % base;
+      if (decimals === 0) return whole.toString();
+      const frac = rem.toString().padStart(decimals, "0").replace(/0+$/, "");
+      return whole.toString() + "." + (frac || "0");
+    }
+
+    function fnvHashHex(str) {
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 ^= c; h1 = Math.imul(h1, 0x01000193) >>> 0;
+        h2 ^= c; h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+      }
+      return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0").slice(0, 4);
+    }
+
+    function buildDispersionPlan(rows, asset, hops, arrivalSec, sourceOwner) {
+      const annotated = rows.map((r, i) => {
+        const addrOk = isValidSolanaPubkey(r.wallet);
+        const raw = parseAmountToRaw(r.amount, asset.decimals);
+        const valid = addrOk && raw > 0n;
+        return { index: i, wallet: (r.wallet || "").trim(), amount: r.amount, label: r.label || "", raw, addrOk, valid, batchIndex: null, isDupSplit: false };
+      });
+
+      const buckets = [];
+      for (const item of annotated) {
+        if (!item.valid) continue;
+        let placedIdx = -1;
+        let sawDuplicateInEarlierBucket = false;
+        for (let b = 0; b < buckets.length; b++) {
+          const hasDup = buckets[b].some(x => x.wallet === item.wallet);
+          if (hasDup) sawDuplicateInEarlierBucket = true;
+          if (buckets[b].length < 20 && !hasDup) {
+            placedIdx = b;
+            break;
+          }
+        }
+        if (placedIdx === -1) {
+          buckets.push([item]);
+          placedIdx = buckets.length - 1;
+        } else {
+          buckets[placedIdx].push(item);
+        }
+        item.batchIndex = placedIdx + 1;
+        item.isDupSplit = sawDuplicateInEarlierBucket;
+      }
+
+      let totalRaw = 0n;
+      let totalProtocolFeeRaw = 0n;
+      let totalIntegratorRaw = 0n;
+      let batchHopSol = 0, batchScreenSol = 0, batchTxSol = 0;
+      let singleHopSol = 0, singleScreenSol = 0, singleTxSol = 0;
+
+      const batches = buckets.map((bucket, idx) => {
+        const bRaw = bucket.reduce((acc, x) => acc + x.raw, 0n);
+        const tokensNum = Number(bRaw) / Math.pow(10, asset.decimals);
+        const usdVal = tokensNum * asset.usdPrice;
+        const pctFee = (bRaw * 50n) / 10000n;
+        const intRev = pctFee / 2n;
+
+        const ramp = usdVal <= 50 ? 0 : (usdVal >= 500 ? 1 : (usdVal - 50) / 450);
+        const interHops = bucket.length === 1 ? (hops - 1) : hops;
+        const hopSol = 0.002 * interHops * ramp;
+        const screenSol = ((1 + bucket.length) * 0.04) / SOL_USD_REF;
+        const txSol = (hops + bucket.length + 3) * 0.000007;
+        const totalSol = hopSol + screenSol + txSol;
+
+        let sHop = 0, sScreen = 0, sTx = 0;
+        for (const rec of bucket) {
+          const rUsd = (Number(rec.raw) / Math.pow(10, asset.decimals)) * asset.usdPrice;
+          const rRamp = rUsd <= 50 ? 0 : (rUsd >= 500 ? 1 : (rUsd - 50) / 450);
+          sHop += 0.002 * (hops - 1) * rRamp;
+          sScreen += (2 * 0.04) / SOL_USD_REF;
+          sTx += (hops + 4) * 0.000007;
+        }
+        const singleSol = sHop + sScreen + sTx;
+
+        totalRaw += bRaw;
+        totalProtocolFeeRaw += pctFee;
+        totalIntegratorRaw += intRev;
+        batchHopSol += hopSol; batchScreenSol += screenSol; batchTxSol += txSol;
+        singleHopSol += sHop; singleScreenSol += sScreen; singleTxSol += sTx;
+
+        const digest = fnvHashHex(`${asset.mint}|${sourceOwner}|${idx + 1}|` + bucket.map(x => `${x.wallet}:${x.raw}`).join(","));
+        const externalId = `hopperpay-b${String(idx + 1).padStart(2, "0")}-${digest}`;
+        const amountTokens = formatFixedRaw(bRaw, asset.decimals);
+
+        const v1Payload = {
+          tokenMint: asset.mint,
+          amountRaw: bRaw.toString(),
+          amountTokens,
+          tokenDecimals: asset.decimals,
+          tokenSymbol: asset.symbol,
+          sourceOwner,
+          hops,
+          arrivalSeconds: arrivalSec,
+          externalId
+        };
+        if (bucket.length === 1) v1Payload.recipientWallet = bucket[0].wallet;
+        else v1Payload.destinations = bucket.map(x => ({ wallet: x.wallet, amountRaw: x.raw.toString() }));
+
+        const v2Payload = {
+          tokenMint: asset.mint,
+          amountRaw: bRaw.toString(),
+          hops,
+          arrivalSeconds: arrivalSec,
+          refundWallet: sourceOwner,
+          externalId
+        };
+        if (bucket.length === 1) v2Payload.recipientWallet = bucket[0].wallet;
+        else v2Payload.destinations = v1Payload.destinations;
+
+        const estimatePayload = {
+          tokenMint: asset.mint,
+          amountRaw: bRaw.toString(),
+          tokenDecimals: asset.decimals,
+          hops,
+          destinationCount: bucket.length,
+          arrivalSeconds: arrivalSec
+        };
+
+        return {
+          batchIndex: idx + 1,
+          externalId,
+          recipients: bucket,
+          recipientCount: bucket.length,
+          amountRaw: bRaw,
+          amountTokens,
+          integratorRaw: intRev,
+          hopSol, screenSol, txSol, totalSol, singleSol,
+          savedPct: singleSol > 0 ? Math.max(0, ((singleSol - totalSol) / singleSol) * 100) : 0,
+          v1Payload,
+          v2Payload,
+          estimatePayload
+        };
+      });
+
+      const validCount = annotated.filter(x => x.valid).length;
+      const invalidCount = annotated.length - validCount;
+      const totalBatchSol = batchHopSol + batchScreenSol + batchTxSol;
+      const totalSingleSol = singleHopSol + singleScreenSol + singleTxSol;
+      const savedSol = Math.max(0, totalSingleSol - totalBatchSol);
+      const savedPct = totalSingleSol > 0 ? (savedSol / totalSingleSol) * 100 : 0;
+
+      return {
+        annotated,
+        batches,
+        validCount,
+        invalidCount,
+        totalRaw,
+        totalProtocolFeeRaw,
+        totalIntegratorRaw,
+        singleHopSol, singleScreenSol, singleTxSol, totalSingleSol,
+        batchHopSol, batchScreenSol, batchTxSol, totalBatchSol,
+        savedSol, savedPct
+      };
+    }
+
+    function recomputeAll() {
+      const asset = getActiveAsset();
+      let hops = parseInt(document.getElementById("hopsInput").value || "5", 10);
+      if (isNaN(hops) || hops < 3) hops = 3;
+      if (hops > 10) hops = 10;
+      let arrivalSec = parseInt(document.getElementById("windowInput").value || "300", 10);
+      if (isNaN(arrivalSec) || arrivalSec < 60) arrivalSec = 60;
+      const sourceOwner = document.getElementById("treasuryInput").value.trim();
+
+      compiledPlan = buildDispersionPlan(ledgerRows, asset, hops, arrivalSec, sourceOwner);
+
+      // Update batch filter select
+      const bf = document.getElementById("batchFilter");
+      const prevBf = bf.value;
+      let bfHtml = `<option value="ALL">All Batches (${compiledPlan.batches.length})</option>`;
+      for (const b of compiledPlan.batches) {
+        bfHtml += `<option value="B${b.batchIndex}">Batch B${b.batchIndex} (${b.recipientCount})</option>`;
+      }
+      if (compiledPlan.invalidCount > 0) {
+        bfHtml += `<option value="INVALID">Invalid (${compiledPlan.invalidCount})</option>`;
+      }
+      bf.innerHTML = bfHtml;
+      if ([...bf.options].some(o => o.value === prevBf)) bf.value = prevBf;
+
+      // Update batch selects in Tab 2 and Tab 3
+      for (const selId of ["v2BatchSelect", "inspBatchSelect"]) {
+        const sel = document.getElementById(selId);
+        const prev = sel.value;
+        sel.innerHTML = compiledPlan.batches.length
+          ? compiledPlan.batches.map(b => `<option value="${b.batchIndex}">Batch #${b.batchIndex} (${b.recipientCount} recipients · ${formatRawTokens(b.amountRaw, asset.decimals, 2)} ${asset.symbol})</option>`).join("")
+          : `<option value="0">No valid batches</option>`;
+        if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+      }
+
+      document.getElementById("ledgerStats").textContent =
+        `${ledgerRows.length} rows · ${compiledPlan.validCount} valid` +
+        (compiledPlan.invalidCount > 0 ? ` · ${compiledPlan.invalidCount} invalid` : "") +
+        ` · ${compiledPlan.batches.length} batch${compiledPlan.batches.length === 1 ? "" : "es"}`;
+      document.getElementById("totalVolumeTag").textContent =
+        `${formatRawTokens(compiledPlan.totalRaw, asset.decimals, 4)} ${asset.symbol}`;
+
+      renderLedger();
+      renderTopologyAndFees(asset, hops);
+      renderV2Tab();
+      renderInspector();
+    }
+
+    function renderLedger() {
+      const asset = getActiveAsset();
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const bf = document.getElementById("batchFilter").value;
+      const tbody = document.getElementById("ledgerTbody");
+      tbody.innerHTML = "";
+
+      if (!compiledPlan || compiledPlan.annotated.length === 0) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td colspan="6" style="text-align:center; padding:26px; color:var(--fg-subtle);">Ledger is empty. Load a sample dataset, drop a CSV file, or add a recipient row below.</td>`;
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const item of compiledPlan.annotated) {
+        const bTag = item.valid ? `B${item.batchIndex}` : "ERR";
+        if (bf === "INVALID" && item.valid) continue;
+        if (bf.startsWith("B") && bf !== "ALL" && bTag !== bf) continue;
+        if (q) {
+          const hay = `${item.label} ${item.wallet} ${bTag}`.toLowerCase();
+          if (!hay.includes(q)) continue;
+        }
+
+        const tr = document.createElement("tr");
+        if (!item.valid) tr.className = "row-invalid";
+        const dotCls = item.addrOk ? "dot-ok" : "dot-err";
+        const dotTitle = item.addrOk ? "Valid 32-byte Solana Base58 address" : "Invalid Base58 address (must decode to 32 bytes)";
+        const badgeCls = !item.valid ? "batch-tag err" : (item.isDupSplit ? "batch-tag dup" : "batch-tag");
+        const badgeTxt = !item.valid ? "Invalid" : (item.isDupSplit ? `B${item.batchIndex}·dup` : `B${item.batchIndex}`);
+
+        tr.innerHTML = `
+          <td class="num" style="color:var(--fg-subtle); font-size:11.5px;">${item.index + 1}</td>
+          <td><input type="text" class="cell-input" value="${escapeHtml(item.label)}" onchange="editRow(${item.index}, 'label', this.value)" /></td>
+          <td>
+            <div class="addr-cell">
+              <span class="status-dot ${dotCls}" title="${dotTitle}"></span>
+              <input type="text" class="cell-input addr-input" value="${escapeHtml(item.wallet)}" onchange="editRow(${item.index}, 'wallet', this.value)" />
+            </div>
+          </td>
+          <td><input type="text" class="cell-input amt-input" value="${escapeHtml(item.amount)}" onchange="editRow(${item.index}, 'amount', this.value)" /></td>
+          <td><span class="${badgeCls}" title="${item.isDupSplit ? 'Duplicate recipient isolated into next batch' : ''}">${badgeTxt}</span></td>
+          <td><button class="row-del" type="button" title="Remove row" onclick="deleteRow(${item.index})">&times;</button></td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function editRow(idx, field, val) {
+      if (!ledgerRows[idx]) return;
+      ledgerRows[idx][field] = val.trim();
+      recomputeAll();
+    }
+
+    function deleteRow(idx) {
+      ledgerRows.splice(idx, 1);
+      recomputeAll();
+    }
+
+    function addRow() {
+      const label = document.getElementById("newLabel").value.trim() || `recipient-${String(ledgerRows.length + 1).padStart(2, "0")}`;
+      const wallet = document.getElementById("newWallet").value.trim();
+      const amount = document.getElementById("newAmount").value.trim();
+      if (!wallet || !amount) {
+        notify("Provide both a Solana Base58 address and an amount.");
+        return;
+      }
+      ledgerRows.push({ wallet, amount, label });
+      document.getElementById("newLabel").value = "";
+      document.getElementById("newWallet").value = "";
+      document.getElementById("newAmount").value = "";
+      recomputeAll();
+      if (!isValidSolanaPubkey(wallet)) {
+        notify("Row added with invalid Base58 warning (must decode to 32 bytes).");
+      }
+    }
+
+    function clearLedger() {
+      ledgerRows = [];
+      recomputeAll();
+    }
+
+    function loadPreset(n) {
+      const src = n === 12 ? PRESET_12 : PRESET_25;
+      const sel = document.getElementById("tokenSelect").value;
+      ledgerRows = src.map((r, i) => ({
+        wallet: r.wallet,
+        label: r.label,
+        amount: sel === "SOL" ? (0.75 + (i % 10) * 0.25).toFixed(4) : r.amount
+      }));
+      recomputeAll();
+    }
+
+    function parseCsvString(text) {
+      const lines = String(text || "").trim().split(/\r?\n/).filter(Boolean);
+      const out = [];
+      for (let i = 0; i < lines.length; i++) {
+        const cols = lines[i].split(",").map(s => s.trim().replace(/^"|"$/g, ""));
+        if (i === 0 && (cols[0].toLowerCase().includes("wallet") || cols[0].toLowerCase().includes("address") || cols[0].toLowerCase().includes("recipient"))) {
+          continue;
+        }
+        if (!cols[0] || !cols[1]) continue;
+        out.push({
+          wallet: cols[0],
+          amount: cols[1],
+          label: cols[2] || `recipient-${String(out.length + 1).padStart(2, "0")}`
+        });
+      }
+      return out;
+    }
+
+    function handleCsvFile(ev) {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const parsed = parseCsvString(reader.result);
+        if (parsed.length === 0) {
+          notify("No valid wallet,amount rows found in CSV.");
+          return;
+        }
+        ledgerRows = parsed;
+        recomputeAll();
+        notify(`Loaded ${parsed.length} rows from ${f.name}`);
+      };
+      reader.readAsText(f);
+      ev.target.value = "";
+    }
+
+    function renderTopologyAndFees(asset, hops) {
+      const p = compiledPlan;
+      document.getElementById("topoSummaryLabel").textContent =
+        `${hops} hops · ${p.batches.length} route${p.batches.length === 1 ? "" : "s"} · ${p.validCount} recipients`;
+
+      // Dynamic SVG rendering: Treasury -> Vault -> H1..Hk -> Batches
+      const svg = document.getElementById("topologySvg");
+      const treasuryShort = shortKey(document.getElementById("treasuryInput").value.trim()) || "Unset";
+      const volText = `${formatRawTokens(p.totalRaw, asset.decimals, 2)} ${asset.symbol}`;
+
+      const hopNodes = [];
+      const hopCount = Math.min(10, Math.max(3, hops));
+      const hopAreaX0 = 198, hopAreaX1 = 368;
+      const stepX = hopCount > 1 ? (hopAreaX1 - hopAreaX0) / (hopCount - 1) : 0;
+      for (let h = 0; h < hopCount; h++) {
+        hopNodes.push({ x: Math.round(hopAreaX0 + h * stepX), label: `H${h + 1}` });
+      }
+
+      const displayBatches = p.batches.slice(0, 3);
+      const extraBatches = Math.max(0, p.batches.length - 3);
+      const totalSlots = displayBatches.length + (extraBatches > 0 ? 1 : 0);
+      const batchNodes = [];
+      for (let i = 0; i < displayBatches.length; i++) {
+        const y = totalSlots === 1 ? 78 : Math.round(28 + i * (100 / Math.max(1, totalSlots - 1)));
+        const b = displayBatches[i];
+        batchNodes.push({
+          y,
+          title: `B${b.batchIndex} · ${b.recipientCount} addr`,
+          sub: `${formatRawTokens(b.amountRaw, asset.decimals, 1)} ${asset.symbol}`
+        });
+      }
+      if (extraBatches > 0) {
+        batchNodes.push({ y: 132, title: `+${extraBatches} more batches`, sub: `<=20 addr each` });
+      }
+      if (batchNodes.length === 0) {
+        batchNodes.push({ y: 78, title: "0 active batches", sub: "Add valid rows" });
+      }
+
+      let s = "";
+      // Treasury -> Vault line
+      s += `<line x1="102" y1="78" x2="124" y2="78" stroke="#3f3f46" stroke-width="1.5"/>`;
+      // Vault -> H1 line
+      s += `<line x1="180" y1="78" x2="${hopNodes[0].x}" y2="78" stroke="#3f3f46" stroke-width="1.5"/>`;
+      // H1..Hk chain line
+      s += `<line x1="${hopNodes[0].x}" y1="78" x2="${hopNodes[hopNodes.length - 1].x}" y2="78" stroke="#10b981" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+      // Hk -> Batches fan-out
+      const lastHopX = hopNodes[hopNodes.length - 1].x;
+      for (const bn of batchNodes) {
+        s += `<path d="M ${lastHopX + 10} 78 C ${lastHopX + 34} 78, 392 ${bn.y}, 414 ${bn.y}" fill="none" stroke="#3f3f46" stroke-width="1.3"/>`;
+      }
+
+      // Node 1: Treasury
+      s += `<rect x="6" y="48" width="96" height="60" rx="6" fill="#131316" stroke="#27272a"/>`;
+      s += `<text x="54" y="69" text-anchor="middle" fill="#fafafa" font-size="10.5" font-weight="600">Treasury</text>`;
+      s += `<text x="54" y="84" text-anchor="middle" fill="#a1a1aa" font-size="9.5" font-family="monospace">${escapeHtml(treasuryShort)}</text>`;
+      s += `<text x="54" y="98" text-anchor="middle" fill="#10b981" font-size="9.5" font-family="monospace">${escapeHtml(volText)}</text>`;
+
+      // Node 2: Token-2022 Vault
+      s += `<rect x="124" y="54" width="56" height="48" rx="6" fill="#131316" stroke="#3f3f46"/>`;
+      s += `<text x="152" y="75" text-anchor="middle" fill="#fafafa" font-size="10" font-weight="600">Vault</text>`;
+      s += `<text x="152" y="89" text-anchor="middle" fill="#71717a" font-size="8.5">T-2022</text>`;
+
+      // Relay Hops H1..Hk
+      for (const hn of hopNodes) {
+        s += `<circle cx="${hn.x}" cy="78" r="11" fill="#131316" stroke="#10b981" stroke-opacity="0.7"/>`;
+        s += `<text x="${hn.x}" y="81.5" text-anchor="middle" fill="#d4d4d8" font-size="8.5" font-family="monospace">${hn.label}</text>`;
+      }
+      s += `<text x="${Math.round((hopAreaX0 + hopAreaX1) / 2)}" y="108" text-anchor="middle" fill="#71717a" font-size="9.5">Non-custodial relay hops (destinations omitted from hop metadata)</text>`;
+
+      // Batch Dispersion Nodes
+      for (const bn of batchNodes) {
+        s += `<rect x="414" y="${bn.y - 16}" width="140" height="32" rx="5" fill="#131316" stroke="#27272a"/>`;
+        s += `<text x="424" y="${bn.y - 2}" fill="#fafafa" font-size="10" font-weight="600" font-family="monospace">${escapeHtml(bn.title)}</text>`;
+        s += `<text x="424" y="${bn.y + 10}" fill="#a1a1aa" font-size="9" font-family="monospace">${escapeHtml(bn.sub)}</text>`;
+      }
+      svg.innerHTML = s;
+
+      // Fee Breakdown Table
+      document.getElementById("colSingleHdr").textContent = `${p.validCount} Single Routes`;
+      document.getElementById("colBatchHdr").textContent = `${p.batches.length} Batched Route${p.batches.length === 1 ? "" : "s"}`;
+
+      const routeReduction = p.validCount > 0 ? Math.round(((p.validCount - p.batches.length) / p.validCount) * 100) : 0;
+      const effSingle = p.validCount > 0 ? p.totalSingleSol / p.validCount : 0;
+      const effBatch = p.validCount > 0 ? p.totalBatchSol / p.validCount : 0;
+
+      const rowsHtml = `
+        <tr>
+          <td>On-chain routes deployed</td>
+          <td>${p.validCount}</td>
+          <td>${p.batches.length}</td>
+          <td class="delta-pos">${p.validCount > 1 ? `-${routeReduction}%` : "0%"}</td>
+        </tr>
+        <tr>
+          <td>Relay hop fees (${hops} hops)</td>
+          <td>${p.singleHopSol.toFixed(6)} SOL</td>
+          <td>${p.batchHopSol.toFixed(6)} SOL</td>
+          <td class="delta-pos">-${Math.max(0, p.singleHopSol - p.batchHopSol).toFixed(6)} SOL</td>
+        </tr>
+        <tr>
+          <td>Compliance screening ($0.04/wallet)</td>
+          <td>${p.singleScreenSol.toFixed(6)} SOL</td>
+          <td>${p.batchScreenSol.toFixed(6)} SOL</td>
+          <td class="delta-pos">-${Math.max(0, p.singleScreenSol - p.batchScreenSol).toFixed(6)} SOL</td>
+        </tr>
+        <tr>
+          <td>Base transaction signatures</td>
+          <td>${p.singleTxSol.toFixed(6)} SOL</td>
+          <td>${p.batchTxSol.toFixed(6)} SOL</td>
+          <td class="delta-pos">-${Math.max(0, p.singleTxSol - p.batchTxSol).toFixed(6)} SOL</td>
+        </tr>
+        <tr class="fin-total">
+          <td style="color:var(--fg);">Total SOL route overhead</td>
+          <td>${p.totalSingleSol.toFixed(6)} SOL</td>
+          <td>${p.totalBatchSol.toFixed(6)} SOL</td>
+          <td class="delta-pos">-${p.savedSol.toFixed(6)} SOL (-${p.savedPct.toFixed(2)}%)</td>
+        </tr>
+        <tr>
+          <td>Effective SOL overhead / recipient</td>
+          <td>${effSingle.toFixed(6)} SOL</td>
+          <td>${effBatch.toFixed(6)} SOL</td>
+          <td class="delta-pos">${effSingle > 0 ? `-${(((effSingle - effBatch) / effSingle) * 100).toFixed(1)}%` : "0%"}</td>
+        </tr>
+        <tr>
+          <td>Protocol fee (50 bps) / Integrator (25 bps)</td>
+          <td>${formatRawTokens(p.totalProtocolFeeRaw, asset.decimals, 4)} ${asset.symbol}</td>
+          <td>${formatRawTokens(p.totalProtocolFeeRaw, asset.decimals, 4)} ${asset.symbol}</td>
+          <td style="color:var(--fg);">${formatRawTokens(p.totalIntegratorRaw, asset.decimals, 4)} ${asset.symbol} rev</td>
+        </tr>
+      `;
+      document.getElementById("feeTableBody").innerHTML = rowsHtml;
+
+      // Batch List Cards
+      const bc = document.getElementById("batchListContainer");
+      bc.innerHTML = "";
+      if (p.batches.length === 0) {
+        bc.innerHTML = `<div class="notice-box">No valid recipient batches compiled. Fix invalid Base58 addresses or empty amounts.</div>`;
+        return;
+      }
+      for (const b of p.batches) {
+        const div = document.createElement("div");
+        div.className = "batch-row";
+        div.innerHTML = `
+          <div class="batch-row-top">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <strong style="font-size:13px;">Batch B${b.batchIndex}</strong>
+              <span class="batch-tag">${b.recipientCount} recipients</span>
+              <span class="num" style="font-size:11px; color:var(--fg-subtle);">${escapeHtml(b.externalId)}</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-outline" style="padding:4px 8px; font-size:11.5px;" type="button" onclick="jumpToV2(${b.batchIndex})">Squads v2 / Live Quote</button>
+              <button class="btn-outline" style="padding:4px 8px; font-size:11.5px;" type="button" onclick="copyBatchCurl(${b.batchIndex})">Copy curl</button>
+              <button class="btn-subtle" style="padding:4px 8px; font-size:11.5px;" type="button" onclick="jumpToInspector(${b.batchIndex})">Inspect JSON</button>
+            </div>
+          </div>
+          <div class="batch-row-stats">
+            <span>Volume: <strong>${formatRawTokens(b.amountRaw, asset.decimals, 4)} ${asset.symbol}</strong></span>
+            <span>Route Overhead: <strong>${b.totalSol.toFixed(5)} SOL</strong> <span class="delta-pos">(-${b.savedPct.toFixed(1)}%)</span></span>
+            <span>25 bps Share: <strong>${formatRawTokens(b.integratorRaw, asset.decimals, 4)} ${asset.symbol}</strong></span>
+          </div>
+        `;
+        bc.appendChild(div);
+      }
+    }
+
+    function setRightTab(tab) {
+      activeRightTab = tab;
+      document.getElementById("tabOverview").style.display = tab === "overview" ? "block" : "none";
+      document.getElementById("tabV2").style.display = tab === "v2" ? "block" : "none";
+      document.getElementById("tabInspector").style.display = tab === "inspector" ? "block" : "none";
+      document.getElementById("tabBtnOverview").classList.toggle("active", tab === "overview");
+      document.getElementById("tabBtnV2").classList.toggle("active", tab === "v2");
+      document.getElementById("tabBtnInspector").classList.toggle("active", tab === "inspector");
+    }
+
+    function jumpToV2(batchIdx) {
+      document.getElementById("v2BatchSelect").value = String(batchIdx);
+      renderV2Tab();
+      setRightTab("v2");
+    }
+
+    function jumpToInspector(batchIdx) {
+      document.getElementById("inspBatchSelect").value = String(batchIdx);
+      renderInspector();
+      setRightTab("inspector");
+    }
+
+    function getSelectedBatch(selectId) {
+      if (!compiledPlan || compiledPlan.batches.length === 0) return null;
+      const idx = parseInt(document.getElementById(selectId).value || "1", 10);
+      return compiledPlan.batches.find(b => b.batchIndex === idx) || compiledPlan.batches[0];
+    }
+
+    function buildCurlCommand(mode, batch) {
+      const net = document.getElementById("networkSelect").value;
+      const base = MH_ENDPOINTS[net] || MH_ENDPOINTS.devnet;
+      const keyPlaceholder = document.getElementById("apiKeyInput").value.trim() || (net === "mainnet" ? "$MH_LIVE_API_KEY" : "$MH_TEST_API_KEY");
+      let path = "/api/v2/solana/transfers";
+      let payload = batch.v2Payload;
+      if (mode === "v1_estimate") {
+        path = "/api/v1/transfers/estimate";
+        payload = batch.estimatePayload;
+      } else if (mode === "v1_create") {
+        path = "/api/v1/transfers";
+        payload = batch.v1Payload;
+      }
+      const singleLineJson = JSON.stringify(payload).replace(/'/g, "'\\''");
+      return `curl -sS -X POST "${base}${path}" \\\n  -H "Authorization: Bearer ${keyPlaceholder}" \\\n  -H "Content-Type: application/json" \\\n  -d '${singleLineJson}'`;
+    }
+
+    function renderV2Tab() {
+      const asset = getActiveAsset();
+      const net = document.getElementById("networkSelect").value;
+      const base = MH_ENDPOINTS[net] || MH_ENDPOINTS.devnet;
+      const b = getSelectedBatch("v2BatchSelect");
+      const kv = document.getElementById("v2KvGrid");
+      if (!b) {
+        kv.innerHTML = `<div class="notice-box">No valid batch selected.</div>`;
+        return;
+      }
+      kv.innerHTML = `
+        <div class="kv-item"><span>HTTPS Endpoint</span><span>POST ${escapeHtml(base)}/api/v2/solana/transfers</span></div>
+        <div class="kv-item"><span>Batch &amp; Recipients</span><span>B${b.batchIndex} · ${b.recipientCount} unique recipients</span></div>
+        <div class="kv-item"><span>Total Token Funding</span><span>${formatRawTokens(b.amountRaw, asset.decimals, 6)} ${asset.symbol} (${b.amountRaw.toString()} raw)</span></div>
+        <div class="kv-item"><span>Estimated SOL Deposit</span><span>~${b.totalSol.toFixed(6)} SOL (${b.v2Payload.hops} hops, ${b.v2Payload.arrivalSeconds}s window)</span></div>
+        <div class="kv-item"><span>Refund / Treasury Wallet</span><span>${escapeHtml(b.v2Payload.refundWallet)}</span></div>
+        <div class="kv-item"><span>Idempotency Key (externalId)</span><span>${escapeHtml(b.externalId)}</span></div>
+      `;
+    }
+
+    async function callMultiHopperApi(directPath, localPath, directBody, localBody) {
+      const net = document.getElementById("networkSelect").value;
+      const base = MH_ENDPOINTS[net] || MH_ENDPOINTS.devnet;
+      const apiKey = document.getElementById("apiKeyInput").value.trim();
+
+      if (IS_LOCAL_PROXY) {
+        const resp = await fetch(localPath, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ apiKey, environment: net, ...localBody })
+        });
+        return await resp.json();
+      }
+
+      // Direct HTTPS request on static GitHub Pages (never hits non-existent /api/mh/*)
+      const resp = await fetch(base + directPath, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`,
+          "X-API-Key": apiKey
+        },
+        body: JSON.stringify(directBody)
+      });
+      const data = await resp.json().catch(() => ({ status: resp.status }));
+      if (!resp.ok) {
+        const msg = (data && (data.message || data.error)) || `HTTP ${resp.status}`;
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    async function runLiveQuote() {
+      const b = getSelectedBatch("v2BatchSelect");
+      if (!b) return;
+      const apiKey = document.getElementById("apiKeyInput").value.trim();
+      const out = document.getElementById("liveApiOutput");
+      if (!apiKey) {
+        out.innerHTML = `<div class="notice-box warn">Enter a MultiHopper <code>mh_test_</code> or <code>mh_live_</code> API key above to query live HTTPS quotes, or run the ready <code>curl</code> command below:<pre class="payload-view">${escapeHtml(buildCurlCommand("v1_estimate", b))}</pre></div>`;
+        return;
+      }
+      out.innerHTML = `<div class="notice-box">Querying MultiHopper /api/v1/transfers/estimate...</div>`;
+      try {
+        const res = await callMultiHopperApi("/api/v1/transfers/estimate", "/api/mh/estimate", b.estimatePayload, b.estimatePayload);
+        out.innerHTML = `<div class="notice-box ok">Live /estimate response:<pre class="payload-view">${escapeHtml(JSON.stringify(res, null, 2))}</pre></div>`;
+      } catch (err) {
+        out.innerHTML = `<div class="notice-box warn">Direct browser request returned: <code>${escapeHtml(err.message)}</code>. If browser CORS restricts direct cross-origin POSTs, execute via terminal <code>curl</code> or local <code>python -m hopperpay.server</code>:<pre class="payload-view">${escapeHtml(buildCurlCommand("v1_estimate", b))}</pre></div>`;
+      }
+    }
+
+    async function runLiveV2Invoice() {
+      const b = getSelectedBatch("v2BatchSelect");
+      if (!b) return;
+      if (!isValidSolanaPubkey(b.v2Payload.refundWallet)) {
+        notify("Set a valid 32-byte Base58 Treasury / Refund wallet before requesting an invoice.");
+        return;
+      }
+      const apiKey = document.getElementById("apiKeyInput").value.trim();
+      const out = document.getElementById("liveApiOutput");
+      if (!apiKey) {
+        out.innerHTML = `<div class="notice-box warn">No API key entered. Copy the exact Squads v2 One-Payment <code>curl</code> command below or export the Squads Batch CSV:<pre class="payload-view">${escapeHtml(buildCurlCommand("v2_create", b))}</pre></div>`;
+        return;
+      }
+      out.innerHTML = `<div class="notice-box">Requesting MultiHopper v2 One-Payment deposit address...</div>`;
+      try {
+        const res = await callMultiHopperApi(
+          "/api/v2/solana/transfers",
+          "/api/mh/v2",
+          b.v2Payload,
+          { ...b.v2Payload, destinations: b.v1Payload.destinations || [{ wallet: b.v1Payload.recipientWallet, amountRaw: b.v1Payload.amountRaw }] }
+        );
+        out.innerHTML = `<div class="notice-box ok">MultiHopper v2 Deposit Invoice Created:<pre class="payload-view">${escapeHtml(JSON.stringify(res, null, 2))}</pre></div>`;
+      } catch (err) {
+        out.innerHTML = `<div class="notice-box warn">Direct browser POST note: <code>${escapeHtml(err.message)}</code>. Run via terminal <code>curl</code> or local proxy (<code>python -m hopperpay.server</code>) to receive the deposit address:<pre class="payload-view">${escapeHtml(buildCurlCommand("v2_create", b))}</pre></div>`;
+      }
+    }
+
+    function buildCliManifestObject() {
+      const asset = getActiveAsset();
+      return {
+        version: "1.1",
+        network: document.getElementById("networkSelect").value,
+        sourceOwner: document.getElementById("treasuryInput").value.trim(),
+        token: {
+          symbol: asset.symbol,
+          mint: asset.mint,
+          decimals: asset.decimals
+        },
+        hops: parseInt(document.getElementById("hopsInput").value || "5", 10),
+        arrivalSeconds: parseInt(document.getElementById("windowInput").value || "300", 10),
+        totalAmountRaw: compiledPlan ? compiledPlan.totalRaw.toString() : "0",
+        batches: compiledPlan ? compiledPlan.batches.map(b => ({
+          batchIndex: b.batchIndex,
+          externalId: b.externalId,
+          recipientCount: b.recipientCount,
+          v1CreatePayload: b.v1Payload,
+          v2OnePaymentPayload: b.v2Payload
+        })) : []
+      };
+    }
+
+    function renderInspector() {
+      const b = getSelectedBatch("inspBatchSelect");
+      const mode = document.getElementById("inspModeSelect").value;
+      const pre = document.getElementById("inspectorPre");
+      if (!b) {
+        pre.textContent = "// No valid dispersion batches compiled.";
+        return;
+      }
+      if (mode === "v1_create") pre.textContent = JSON.stringify(b.v1Payload, null, 2);
+      else if (mode === "v1_estimate") pre.textContent = JSON.stringify(b.estimatePayload, null, 2);
+      else if (mode === "v2_create") pre.textContent = JSON.stringify(b.v2Payload, null, 2);
+      else if (mode === "curl_cmd") pre.textContent = buildCurlCommand("v1_estimate", b) + "\n\n" + buildCurlCommand("v2_create", b);
+      else pre.textContent = JSON.stringify(buildCliManifestObject(), null, 2);
+    }
+
+    function copyText(txt, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt);
+      }
+      notify(label);
+    }
+
+    function copyBatchCurl(batchIdx) {
+      const b = compiledPlan.batches.find(x => x.batchIndex === batchIdx);
+      if (!b) return;
+      copyText(buildCurlCommand("v2_create", b), `Copied Batch B${batchIdx} curl command.`);
+    }
+
+    function copyAllCurl() {
+      if (!compiledPlan || compiledPlan.batches.length === 0) return;
+      const txt = compiledPlan.batches.map(b => `# Batch B${b.batchIndex} (${b.recipientCount} recipients)\n` + buildCurlCommand("v2_create", b)).join("\n\n");
+      copyText(txt, `Copied curl script for ${compiledPlan.batches.length} batches.`);
+    }
+
+    function copyV2Curl() {
+      const b = getSelectedBatch("v2BatchSelect");
+      if (b) copyText(buildCurlCommand("v2_create", b), `Copied MultiHopper v2 curl for Batch B${b.batchIndex}.`);
+    }
+
+    function copyEstimateCurl() {
+      const b = getSelectedBatch("v2BatchSelect");
+      if (b) copyText(buildCurlCommand("v1_estimate", b), `Copied /estimate curl for Batch B${b.batchIndex}.`);
+    }
+
+    function copyInspectorContent() {
+      copyText(document.getElementById("inspectorPre").textContent, "Copied payload to clipboard.");
+    }
+
+    function triggerDownload(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function downloadSquadsCsv() {
+      if (!compiledPlan || compiledPlan.validCount === 0) {
+        notify("No valid rows to export.");
+        return;
+      }
+      const asset = getActiveAsset();
+      const lines = ["recipient,amount,token_mint,batch_external_id,label"];
+      for (const b of compiledPlan.batches) {
+        for (const r of b.recipients) {
+          lines.push(`${r.wallet},${formatFixedRaw(r.raw, asset.decimals)},${asset.mint},${b.externalId},${r.label.replace(/,/g, " ")}`);
+        }
+      }
+      triggerDownload("squads_hopperpay_batches.csv", lines.join("\n") + "\n", "text/csv;charset=utf-8;");
+      notify("Exported Squads Multisig Batch CSV.");
+    }
+
+    function downloadPayrollCsv() {
+      const lines = ["wallet,amount,label"];
+      for (const r of ledgerRows) {
+        lines.push(`${r.wallet},${r.amount},${(r.label || "").replace(/,/g, " ")}`);
+      }
+      triggerDownload("payroll_manifest.csv", lines.join("\n") + "\n", "text/csv;charset=utf-8;");
+      notify("Exported payroll CSV.");
+    }
+
+    function downloadCliManifest() {
+      const obj = buildCliManifestObject();
+      triggerDownload("hopperpay_manifest.json", JSON.stringify(obj, null, 2) + "\n", "application/json;charset=utf-8;");
+      notify("Downloaded HopperPay CLI manifest (.json).");
+    }
+
+    // Wire drag-and-drop CSV on dropZone
+    (function initDropZone() {
+      if (typeof document === "undefined") return;
+      const dz = document.getElementById("dropZone");
+      ["dragenter", "dragover"].forEach(evName => {
+        dz.addEventListener(evName, ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          dz.classList.add("dragover");
+        });
+      });
+      ["dragleave", "drop"].forEach(evName => {
+        dz.addEventListener(evName, ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          dz.classList.remove("dragover");
+        });
+      });
+      dz.addEventListener("drop", ev => {
+        const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const parsed = parseCsvString(reader.result);
+          if (parsed.length === 0) {
+            notify("Dropped file contained no valid wallet,amount rows.");
+            return;
+          }
+          ledgerRows = parsed;
+          recomputeAll();
+          notify(`Imported ${parsed.length} rows from ${f.name}`);
+        };
+        reader.readAsText(f);
+      });
+    })();
+
+    if (typeof document !== "undefined") {
+      onTreasuryInput();
+      loadPreset(25);
+    }
+  </script>
+</body>
+</html>
